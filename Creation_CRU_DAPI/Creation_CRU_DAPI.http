@@ -1,0 +1,42 @@
+@Creation_CRU_DAPI_HostAddress = http://localhost:5048
+
+###
+GET {{Creation_CRU_DAPI_HostAddress}}/api/tasks
+Accept: application/json
+
+###
+POST {{Creation_CRU_DAPI_HostAddress}}/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Изучить Minimal API",
+  "isCompleted": false
+}
+
+###
+POST {{Creation_CRU_DAPI_HostAddress}}/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Проверить работу в Rider",
+  "isCompleted": true
+}
+
+###
+GET {{Creation_CRU_DAPI_HostAddress}}/api/tasks/1
+Accept: application/json
+
+###
+PUT {{Creation_CRU_DAPI_HostAddress}}/api/tasks/1
+Content-Type: application/json
+
+{
+  "id": 1,
+  "title": "Изучить Minimal API (обновлено)",
+  "isCompleted": true
+}
+
+###
+DELETE {{Creation_CRU_DAPI_HostAddress}}/api/tasks/2
+
+GET {{Creation_CRU_DAPI_HostAddress}}/api/tasks/2

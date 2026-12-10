@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "title": "Изучить Minimal API (обновлено)",
+    "isCompleted": true
+  },
+  {
+    "id": 2,
+    "title": "Изучить Minimal API",
+    "isCompleted": false
+  }
+]
