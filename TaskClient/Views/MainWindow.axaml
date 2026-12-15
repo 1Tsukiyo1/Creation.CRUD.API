@@ -6,6 +6,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
         x:Class="TaskClient.Views.MainWindow"
+        x:Name="RootWindow"
         x:DataType="vm:MainViewModel"
         Title="Task Client"
         Width="900" Height="600"
@@ -13,10 +14,20 @@
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="16" RowSpacing="12">
 
-        <!-- Заголовок и кнопка обновления -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-            <TextBlock Text="Список задач" FontSize="24" FontWeight="SemiBold" />
-            <Button Grid.Column="1" Content="Обновить" Command="{Binding LoadCommand}" />
+        <!-- Заголовок, поиск, фильтр и кнопка обновления -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+            <TextBlock Text="Список задач" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1"
+                     Text="{Binding SearchQuery}"
+                     PlaceholderText="Поиск..."
+                     Width="200"
+                     IsEnabled="{Binding !IsLoading}" />
+            <ComboBox Grid.Column="2"
+                      ItemsSource="{Binding FilterOptions}"
+                      SelectedItem="{Binding SelectedFilter, Mode=TwoWay}"
+                      Width="150"
+                      IsEnabled="{Binding !IsLoading}" />
+            <Button Grid.Column="3" Content="Обновить" Command="{Binding LoadCommand}" />
         </Grid>
 
         <!-- Форма добавления задачи -->
@@ -52,9 +63,9 @@
                     <DataTemplate x:DataType="models:TaskItem">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                             <CheckBox Grid.Column="0"
-                                      IsChecked="{Binding IsCompleted, Mode=OneWay}"
-                                      IsHitTestVisible="False"
-                                      Focusable="False" />
+                                      IsChecked="{Binding IsCompleted, Mode=TwoWay}"
+                                      Command="{Binding #RootWindow.((vm:MainViewModel)DataContext).ToggleCompleteCommand, FallbackValue={x:Null}}"
+                                      CommandParameter="{Binding}" />
                             <TextBlock Grid.Column="1"
                                        Text="{Binding Title}"
                                        VerticalAlignment="Center"

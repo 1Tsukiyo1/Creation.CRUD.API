@@ -14,8 +14,17 @@ namespace TaskClient.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly ITaskApiClient _api;
+    private List<TaskItem> _allTasks = [];
 
     public ObservableCollection<TaskItem> Tasks { get; } = [];
+
+    public IReadOnlyList<string> FilterOptions { get; } = ["Все", "Активные", "Выполненные"];
+
+    [ObservableProperty]
+    public partial string SelectedFilter { get; set; } = "Все";
+
+    [ObservableProperty]
+    public partial string SearchQuery { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
@@ -33,7 +42,7 @@ public partial class MainViewModel : ViewModelBase
     public partial bool EditIsCompleted { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(LoadCommand), nameof(AddCommand), nameof(SaveCommand), nameof(DeleteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LoadCommand), nameof(AddCommand), nameof(SaveCommand), nameof(DeleteCommand), nameof(ToggleCompleteCommand))]
     public partial bool IsLoading { get; set; }
 
     [ObservableProperty]
@@ -44,6 +53,16 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel(ITaskApiClient api)
     {
         _api = api;
+    }
+
+    partial void OnSelectedFilterChanged(string value)
+    {
+        ApplyFilter();
+    }
+
+    partial void OnSearchQueryChanged(string value)
+    {
+        ApplyFilter();
     }
 
     partial void OnSelectedTaskChanged(TaskItem? value)
@@ -132,14 +151,71 @@ public partial class MainViewModel : ViewModelBase
         });
     }
 
-    private async Task ReloadCoreAsync()
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task ToggleCompleteAsync(TaskItem? task)
     {
-        var tasks = await _api.GetAllAsync();
+        if (task is null)
+            return;
+
+        var updated = new TaskItem
+        {
+            Id = task.Id,
+            Title = task.Title,
+            IsCompleted = task.IsCompleted
+        };
+
+        await RunAsync(async () =>
+        {
+            var previousSelectedId = SelectedTask?.Id;
+            var ok = await _api.UpdateAsync(updated);
+            await ReloadCoreAsync();
+
+            if (!ok)
+            {
+                ErrorMessage = "Задача не найдена на сервере (404). Список обновлён.";
+                return;
+            }
+
+            if (previousSelectedId.HasValue)
+            {
+                SelectedTask = Tasks.FirstOrDefault(t => t.Id == previousSelectedId.Value);
+            }
+        });
+    }
+
+    private void ApplyFilter()
+    {
+        var previousSelectedId = SelectedTask?.Id;
+
+        IEnumerable<TaskItem> filtered = SelectedFilter switch
+        {
+            "Активные" => _allTasks.Where(t => !t.IsCompleted),
+            "Выполненные" => _allTasks.Where(t => t.IsCompleted),
+            _ => _allTasks
+        };
+
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            var query = SearchQuery.Trim();
+            filtered = filtered.Where(t => t.Title.Contains(query, StringComparison.OrdinalIgnoreCase));
+        }
 
         SelectedTask = null;
         Tasks.Clear();
-        foreach (var task in tasks)
+        foreach (var task in filtered)
             Tasks.Add(task);
+
+        if (previousSelectedId.HasValue)
+        {
+            SelectedTask = Tasks.FirstOrDefault(t => t.Id == previousSelectedId.Value);
+        }
+    }
+
+    private async Task ReloadCoreAsync()
+    {
+        var tasks = await _api.GetAllAsync();
+        _allTasks = tasks.ToList();
+        ApplyFilter();
     }
 
     private async Task RunAsync(Func<Task> action)
